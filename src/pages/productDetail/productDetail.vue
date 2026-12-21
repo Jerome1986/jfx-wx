@@ -34,6 +34,7 @@ const canBuy = computed(
 // 商品
 const product = ref<ProductDetail | null>(null)
 const productId = ref<number | null>(null)
+const isViewOnly = ref(false)
 const loading = ref(false)
 const errorMessage = ref('')
 let disposed = false
@@ -83,6 +84,7 @@ onLoad((query) => {
     return
   }
   productId.value = id
+  isViewOnly.value = query?.viewOnly === '1'
   void loadProduct()
 })
 onUnload(() => {
@@ -266,7 +268,7 @@ const openCart = () => {
       </view>
     </scroll-view>
 
-    <view v-if="product && !loading && !errorMessage" class="bottom-bar">
+    <view v-if="product && !loading && !errorMessage && !isViewOnly" class="bottom-bar">
       <view class="cart-entry" @click="openCart">
         <wd-badge :value="cartStore.totalCount" :max="99" :show-zero="false">
           <image
@@ -527,9 +529,12 @@ const openCart = () => {
   line-height: 32rpx;
 }
 .parameter-row text:last-child {
-  max-width: 76%;
+  min-width: 0;
+  flex: 1;
   color: $jfx-font-title;
   text-align: right;
+  white-space: normal;
+  word-break: break-all;
 }
 .image-heading {
   margin-top: 24rpx;

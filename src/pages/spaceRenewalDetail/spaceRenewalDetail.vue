@@ -47,6 +47,13 @@ const previewPlanDetail = (index: number) => {
 }
 // 项目列表
 const items = ref<ServiceItem[]>([])
+// 打开关联商品时只展示详情，不提供购买操作。
+const openProductDetail = (item: ServiceItem) => {
+  if (item.productId === null) return
+  uni.navigateTo({
+    url: `/pages/productDetail/productDetail?id=${item.productId}&viewOnly=1`,
+  })
+}
 // 加载状态
 const loading = ref(true)
 // 不可用状态
@@ -360,7 +367,13 @@ const reserve = async () => {
 
         <view class="detail-heading">{{ activeTabTitle }}明细</view>
         <view class="service-list">
-          <view v-for="item in visibleItems" :key="item.id" class="service-card">
+          <view
+            v-for="item in visibleItems"
+            :key="item.id"
+            class="service-card"
+            :class="{ 'product-card': item.productId !== null }"
+            @click="openProductDetail(item)"
+          >
             <image
               v-if="item.image"
               class="service-image"
@@ -377,14 +390,15 @@ const reserve = async () => {
                 ><text>/{{ item.unit }} × {{ item.quantity }}</text></view
               >
             </view>
-            <wd-checkbox
-              v-model="item.selected"
-              type="square"
-              checked-color="#e83228"
-              unchecked-color="#d9d9d9"
-              custom-style="position: absolute; top: 20rpx; right: 20rpx;"
-            />
-            <button class="replace-button" @click="replaceItem(item)">替换</button>
+            <view class="service-checkbox" @click.stop>
+              <wd-checkbox
+                v-model="item.selected"
+                type="square"
+                checked-color="#e83228"
+                unchecked-color="#d9d9d9"
+              />
+            </view>
+            <button class="replace-button" @click.stop="replaceItem(item)">替换</button>
           </view>
           <view v-if="visibleItems.length === 0" class="empty-items">该分类暂无明细</view>
         </view>
@@ -697,6 +711,12 @@ const reserve = async () => {
   color: $jfx-font-dec;
   font-size: 21rpx;
   line-height: 30rpx;
+}
+
+.service-checkbox {
+  position: absolute;
+  top: 20rpx;
+  right: 20rpx;
 }
 
 .service-price {

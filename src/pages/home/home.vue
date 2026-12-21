@@ -8,8 +8,11 @@ import { getRenewalPlanListApi } from '@/api/renewal-plan'
 import { useMemberStore } from '@/stores'
 import { useCartStore } from '@/stores/modules/cart'
 import { syncCartBadge } from '@/utils/cart-access'
+import { porductByAll } from '@/api/product'
+import type { HomeProductItem, ProductResponseItem } from '@/types/product'
 onShow(() => syncCartBadge(useCartStore().totalCount))
 import CustomNavHome from '@/components/CustomNavHome.vue'
+import ProductRecommendation from '@/components/ProductRecommendation.vue'
 import RenovationCalculator from '@/components/RenovationCalculator.vue'
 import SectionHeader from '@/components/SectionHeader.vue'
 import { useShare } from '@/utils/share'
@@ -59,7 +62,7 @@ const handleBannerClick = ({ index }: { index: number }) => {
   }
 }
 
-// 加载列表
+// 加载BANNER列表
 const loadBannerList = async () => {
   try {
     const { data } = await getBannerListApi()
@@ -71,11 +74,6 @@ const loadBannerList = async () => {
     console.error('获取首页轮播图失败：', error)
   }
 }
-
-onLoad(() => {
-  loadBannerList()
-  loadRenewalPlans()
-})
 
 // 是否显示悬浮咨询入口
 const showConsultFloat = ref(false)
@@ -131,6 +129,11 @@ const goToRenewalDetail = (item: RenewalPlan) => {
 // 跳转到案例列表
 const goToCaseList = () => {
   uni.navigateTo({ url: '/pages/caseList/caseList' })
+}
+
+// 查看全部商品
+const goToProductList = () => {
+  uni.switchTab({ url: '/pages/product/product' })
 }
 
 // 精选案例列表
@@ -219,13 +222,63 @@ const toggleCaseFavorite = async (item: SelectedCase) => {
 const goToCaseDetail = (item: SelectedCase) => {
   uni.navigateTo({ url: `/pages/caseDetail/caseDetail?id=${item.id}` })
 }
+
+// 商品列表
+const productList = ref<HomeProductItem[]>([])
+const pageNum = ref(1)
+const pageSize = ref(10)
+const finish = ref(false)
+const loadingMore = ref(false)
+const productAllGet = async () => {
+  if (finish.value) return
+  const res = await porductByAll(pageNum.value, pageSize.value)
+
+  const list = res.data.list.map((item) => ({
+    id: item.id,
+    cover: item.mainImage[0],
+    name: item.name,
+    price: Math.min(...item.skus.map((sku) => Number(sku.price))),
+  }))
+
+  if (pageNum.value === 1) {
+    productList.value = list
+  } else {
+    productList.value.push(...list)
+  }
+
+  if (pageNum.value < res.data.totalPage) {
+    pageNum.value++
+  } else {
+    finish.value = true
+  }
+}
+
+// 加载更多
+const handleScrollToLower = async () => {
+  if (finish.value) return
+  if (loadingMore.value) return
+  loadingMore.value = true
+  try {
+    await productAllGet()
+  } finally {
+    loadingMore.value = false
+  }
+}
+
+onLoad(async () => await Promise.all([loadBannerList(), loadRenewalPlans(), productAllGet()]))
 </script>
 
 <template>
   <view class="homePage">
     <!-- 自定义头部 -->
     <custom-nav-home></custom-nav-home>
-    <scroll-view class="home-content" scroll-y :show-scrollbar="false" @scroll="handleHomeScroll">
+    <scroll-view
+      class="home-content"
+      scroll-y
+      :show-scrollbar="false"
+      @scroll="handleHomeScroll"
+      @scrolltolower="handleScrollToLower"
+    >
       <!-- 轮播图 -->
       <view v-if="swiperList.length" class="banner">
         <wd-swiper
@@ -323,6 +376,8 @@ const goToCaseDetail = (item: SelectedCase) => {
           </template>
         </view>
       </view>
+      <!-- 推荐商品 -->
+      <product-recommendation @more="goToProductList" :products="productList" />
     </scroll-view>
     <!-- 底部悬浮咨询入口 -->
     <view v-if="showConsultFloat" class="consult-float">

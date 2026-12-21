@@ -1,5 +1,6 @@
 import { request, type Data } from '@/utils/http'
 import type {
+  AllProductPage,
   ProductCategoryNode,
   ProductDetail,
   ProductPage,
@@ -42,4 +43,18 @@ export const searchProducts = async (params: {
   })
   if ('code' in response) return response
   return { code: 200, message: 'success', data: response }
+}
+
+/**
+ * 获取商品列表
+ * @param pageNum
+ * @param pageSize
+ * @returns
+ */
+export const porductByAll = async (pageNum: number, pageSize: number) => {
+  return request<AllProductPage>({
+    method: 'GET',
+    url: '/product',
+    data: { pageNum, pageSize },
+  })
 }

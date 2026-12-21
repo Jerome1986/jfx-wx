@@ -59,3 +59,24 @@ export interface ProductItem {
   /** 商品图片地址 */
   image: string
 }
+
+/** 所有商品列表分页 */
+export interface AllProductPage {
+  list: ProductResponseItem[]
+  total: number
+  pageNum: number
+  pageSize: number
+  totalPage: number
+}
+
+/** 首页商品列表类型 */
+export interface HomeProductItem {
+  /** 商品 ID */
+  id: number
+  /** 商品名称 */
+  name: string
+  /** 商品封面图 */
+  cover: string
+  /** 最低价 */
+  price: number
+}
